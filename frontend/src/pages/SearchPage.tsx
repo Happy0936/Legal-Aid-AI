@@ -134,8 +134,7 @@ export function SearchPage() {
     return text.substring(0, maxLength) + "...";
   };
 
-  const toggleExpand = (itemType: string, id: number) => {
-    const key = id === 0 ? itemType : `${itemType}-${id}`;
+  const toggleExpand = (key: string) => {
     setExpandedItems(prev => ({ ...prev, [key]: !prev[key] }));
   };
 
@@ -184,7 +183,7 @@ export function SearchPage() {
             {aiAnswer.length > 300 && (
               <button 
                 className="text-green-700 font-semibold hover:underline mt-2 text-sm"
-                onClick={() => toggleExpand('ai-answer', 0)}>
+                onClick={() => toggleExpand('ai-answer')}>
                 {expandedItems['ai-answer'] ? 'Show Less' : 'Read Full Advice'}
               </button>
             )}
@@ -200,7 +199,7 @@ export function SearchPage() {
             {perfectMatch.length > 200 && (
               <button 
                 className="text-blue-600 hover:underline mt-1 text-sm"
-                onClick={() => toggleExpand('perfect-match', 0)}>
+                onClick={() => toggleExpand('perfect-match')}>
                 {expandedItems['perfect-match'] ? 'Show Less' : 'View More'}
               </button>
             )}
@@ -221,7 +220,7 @@ export function SearchPage() {
                 {item.content.length > 250 && (
                   <button 
                     className="text-blue-600 text-sm hover:underline mt-1"
-                    onClick={() => toggleExpand('rag', idx)}>
+                    onClick={() => toggleExpand(`rag-${idx}`)}>
                     {expandedItems[`rag-${idx}`] ? 'Show Less' : 'Read More'}
                   </button>
                 )}
@@ -245,7 +244,7 @@ export function SearchPage() {
                 {item.description.length > 200 && (
                   <button 
                     className="text-blue-500 hover:underline text-sm mt-1"
-                    onClick={() => toggleExpand('ipc-desc', item.id)}>
+                    onClick={() => toggleExpand(`ipc-desc-${item.id}`)}>
                     {expandedItems[`ipc-desc-${item.id}`] ? 'Show Less' : 'View More'}
                   </button>
                 )}
@@ -257,7 +256,7 @@ export function SearchPage() {
                 {item.offense.length > 200 && (
                   <button 
                     className="text-blue-500 hover:underline text-sm mt-1"
-                    onClick={() => toggleExpand('ipc-off', item.id)}>
+                    onClick={() => toggleExpand(`ipc-off-${item.id}`)}>
                     {expandedItems[`ipc-off-${item.id}`] ? 'Show Less' : 'View More'}
                   </button>
                 )}
@@ -270,7 +269,7 @@ export function SearchPage() {
               {item.punishment.length > 200 && (
                 <button 
                   className="text-blue-500 hover:underline text-sm mt-1"
-                  onClick={() => toggleExpand('ipc-pun', item.id)}>
+                  onClick={() => toggleExpand(`ipc-pun-${item.id}`)}>
                   {expandedItems[`ipc-pun-${item.id}`] ? 'Show Less' : 'View More'}
                 </button>
               )}
@@ -291,7 +290,7 @@ export function SearchPage() {
               {item.content.length > 200 && (
                 <button 
                   className="text-blue-500 hover:underline text-sm ml-2"
-                  onClick={() => toggleExpand('question', item.id)}>
+                  onClick={() => toggleExpand(`question-${item.id}`)}>
                   {expandedItems[`question-${item.id}`] ? 'Show Less' : 'View More'}
                 </button>
               )}
@@ -321,7 +320,7 @@ export function SearchPage() {
               {item.content.length > 200 && (
                 <button 
                   className="text-blue-500 hover:underline text-sm ml-2"
-                  onClick={() => toggleExpand('answer', item.id)}>
+                  onClick={() => toggleExpand(`answer-${item.id}`)}>
                   {expandedItems[`answer-${item.id}`] ? 'Show Less' : 'View More'}
                 </button>
               )}
