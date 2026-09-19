@@ -13,7 +13,7 @@ Legal Aid is an intelligent, accessible platform designed to simplify the Indian
 👉 https://legal-ai-1-q12d.onrender.com
 
 🔹 **Admin Panel**  
-👉 
+👉 https://legal-aicom.vercel.app/
 
 
 ---
@@ -90,21 +90,36 @@ Before starting, ensure the following are installed on your system:
 
 ## **Project Structure**
 ```text
-Legal_aid/
+Legal-AI/
 ├── backend/
-│   ├── backend/           # Django project configuration & settings
-│   ├── ipc/               # Core legal & IPC database app (views, models, urls)
-│   ├── rag_service.py     # RAG pipeline & LLM Integration engine
-│   ├── manage.py          # Django administrative utility
-│   └── requirements.txt   # Backend Python dependencies
+│   ├── faiss_ipc_index/       # Pre-built FAISS vector index
+│   │   ├── index.faiss
+│   │   └── index.pkl
+│   ├── ipc/                   # Core IPC/legal Django application
+│   ├── db.sqlite3             # SQLite database
+│   ├── dbloader.py            # Database loading utility
+│   ├── intersectionquery.py   # Legal query processing utility
+│   ├── ipc_sections.csv       # IPC sections dataset
+│   ├── llm_model.py           # Groq LLM configuration
+│   ├── manage.py              # Django administrative utility
+│   ├── rag_service.py         # RAG, embeddings & FAISS retrieval pipeline
+│   ├── requirements.txt       # Backend Python dependencies
+│   ├── settings.py            # Django configuration & settings
+│   ├── urls.py                # Backend URL routing
+│   ├── views.py               # API request handling
+│   └── wsgi.py                # WSGI deployment configuration
+│
 └── frontend/
+    ├── public/                 # Static public assets
     ├── src/
-    │   ├── components/    # Reusable UI component library (Shadcn/UI)
-    │   ├── pages/         # Application view pages (AIChatPage, Home, Learn, etc.)
-    │   ├── App.tsx        # Application root routing & layout
-    │   ├── NetworkService.ts # Unified API fetch module
-    │   └── main.tsx       # Vite entry point
-    └── package.json       # Node dependencies & environment scripts
+    │   ├── assets/             # Frontend images/assets
+    │   ├── components/         # Reusable UI components
+    │   ├── hooks/              # Custom React hooks
+    │   ├── lib/                # Frontend utility functions
+    │   ├── pages/              # AI Chat, Home, Learn, Login, etc.
+    │   ├── App.tsx             # Main application component/routing
+    │   └── main.tsx            # Vite application entry point
+    └── package.json            # Frontend dependencies & scripts
 ```
 
 ---
