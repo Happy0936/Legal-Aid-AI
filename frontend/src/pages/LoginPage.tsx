@@ -9,19 +9,22 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const { setAuth } = useContext(AuthContext);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMessage('');
+    setLoading(true);
     const network = new NetworkService();
     network.request('ipc/login', 'POST', { email, password }, {}, (error: any, responseData: any) => {
+      setLoading(false);
       if (error) {
-        setErrorMessage("Invalid credentials. Please check your email and password and try again.");
+        setErrorMessage(error?.error || "Couldn't reach the server. Please try again in a minute.");
         return;
       }
-      alert("Login successful");
-      setAuth({ isAuthenticated: true, token: responseData.token, email });
+      setAuth({ isAuthenticated: true, token: responseData.token, email: responseData.email || email });
       navigate('/');
     });
   };
@@ -35,6 +38,7 @@ export default function LoginPage() {
           <label>Email:</label>
           <Input 
             type="email" 
+            required
             value={email} 
             onChange={(e) => setEmail(e.target.value)} 
             className="w-full p-2 border rounded-md"
@@ -44,12 +48,13 @@ export default function LoginPage() {
           <label>Password:</label>
           <Input 
             type="password" 
+            required
             value={password} 
             onChange={(e) => setPassword(e.target.value)} 
             className="w-full p-2 border rounded-md"
           />
         </div>
-        <Button type="submit" className="bg-blue-500 text-white p-2 rounded-md">Login</Button>
+        <Button type="submit" disabled={loading} className="bg-blue-500 text-white p-2 rounded-md">{loading ? 'Logging in…' : 'Login'}</Button>
       </form>
       <Button onClick={() => navigate('/register')} className="mt-4 bg-gray-500 text-white p-2 rounded-md">Go to Register</Button>
     </div>
