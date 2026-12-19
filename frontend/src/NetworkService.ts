@@ -24,6 +24,12 @@ class NetworkService {
 
     fetch(`${BASE_URL}/${cleanUrl}`, fetchOptions)
       .then(async (response) => {
+        if (response.status === 401 && token) {
+          // Saved login is no longer valid (e.g. the account was removed): sign out
+          Cookies.remove('authToken');
+          Cookies.remove('authEmail');
+          window.location.assign('/login');
+        }
         if (!response.ok) {
           const errData = await response.json().catch(() => ({ message: `HTTP Error ${response.status}` }));
           throw errData;
