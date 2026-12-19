@@ -361,6 +361,63 @@ LEGAL CONTEXT:
 
 
 # ============================================================
+# EXACT IPC SECTION LOOKUP (no embeddings needed)
+# ============================================================
+
+import csv
+
+_ipc_rows = None
+
+SECTION_PATTERN = re.compile(
+    r"\b(?:ipc|section|sec\.?|s\.)\s*(?:section\s*)?(\d{1,3}[a-z]?)\b",
+    re.IGNORECASE
+)
+
+
+def _load_ipc_rows():
+    """Load the IPC CSV once into a dict keyed by section number, e.g. '460' or '376a'."""
+    global _ipc_rows
+
+    if _ipc_rows is None:
+        _ipc_rows = {}
+        csv_path = os.path.join(BASE_DIR, "ipc_sections.csv")
+        try:
+            with open(csv_path, encoding="utf-8") as f:
+                for row in csv.DictReader(f):
+                    key = row.get("Section", "").replace("IPC_", "").strip().lower()
+                    if key:
+                        _ipc_rows[key] = row
+        except Exception as e:
+            logger.error(f"Could not read IPC CSV: {e}")
+
+    return _ipc_rows
+
+
+def find_sections_in_text(text):
+    """Return the IPC rows for any section numbers the user mentioned explicitly."""
+    rows = _load_ipc_rows()
+    found = []
+    for num in SECTION_PATTERN.findall(text or ""):
+        row = rows.get(num.lower())
+        if row and row not in found:
+            found.append(row)
+    return found
+
+
+def format_ipc_row(row):
+    return (
+        f"Section: {row.get('Section', '').replace('_', ' ')}\n"
+        f"Offense: {row.get('Offense', '')}\n"
+        f"Punishment: {row.get('Punishment', '')}\n"
+        f"{row.get('Description', '')}"
+    )
+
+
+MAX_HISTORY_MESSAGES = 10
+MAX_MESSAGE_CHARS = 2000
+
+
+# ============================================================
 # CONVERSATIONAL CHAT
 # ============================================================
 
@@ -383,40 +440,60 @@ def perform_conversational_chat(chat_history):
             else "Hello"
         )
 
+        # Keep only recent, well-formed messages to bound prompt size
+        chat_history = [
+            {
+                "role": m.get("role"),
+                "content": str(m.get("content", ""))[:MAX_MESSAGE_CHARS],
+            }
+            for m in chat_history
+            if isinstance(m, dict) and m.get("content")
+        ][-MAX_HISTORY_MESSAGES:]
+
         context_str = ""
 
         # ----------------------------------------------------
         # RETRIEVE IPC CONTEXT
+        # 1) exact section numbers ("IPC 460", "section 302")
+        # 2) otherwise semantic search over the FAISS index
         # ----------------------------------------------------
 
-        try:
+        exact_rows = find_sections_in_text(latest_query)
 
-            vectorstore = get_vector_store()
+        if exact_rows:
 
-            if vectorstore:
+            context_str = "\n\n".join(
+                format_ipc_row(r) for r in exact_rows
+            )
 
-                retrieved_docs = (
-                    vectorstore.similarity_search(
-                        latest_query,
-                        k=2
+        else:
+
+            try:
+
+                vectorstore = get_vector_store()
+
+                if vectorstore:
+
+                    retrieved_docs = (
+                        vectorstore.similarity_search(
+                            latest_query,
+                            k=3
+                        )
                     )
+
+                    context_str = "\n\n".join(
+                        doc.page_content
+                        for doc in retrieved_docs
+                    )
+
+            except Exception as e:
+
+                logger.warning(
+                    f"Vectorstore Warning: {e}"
                 )
 
-                context_str = "\n\n".join(
-                    doc.page_content
-                    for doc in retrieved_docs
-                )
-
-        except Exception as e:
-
-            logger.warning(
-                f"Vectorstore Warning: {e}"
-            )
-
-            context_str = (
-                "No specific IPC section found "
-                "for this query."
-            )
+        if not context_str:
+            context_str = "No specific IPC section found for this query."
 
         # ----------------------------------------------------
         # GROQ LLM
@@ -424,7 +501,7 @@ def perform_conversational_chat(chat_history):
 
         llm = get_llm_model(
             temperature=0.2,
-            max_tokens=500
+            max_tokens=800
         )
 
         # ----------------------------------------------------
@@ -432,11 +509,23 @@ def perform_conversational_chat(chat_history):
         # ----------------------------------------------------
 
         system_prompt = (
-            "You are Legal Aid AI, an expert Indian Legal Assistant.\n"
-            "STRICT LANGUAGE RULE: You MUST reply strictly and "
-            "exclusively in clear, professional English.\n"
-            "Provide accurate legal information based on the "
-            "IPC context below.\n\n"
+            "You are Legal Aid AI, a friendly assistant that explains Indian law "
+            "(mainly the Indian Penal Code) in plain language.\n\n"
+            "Rules:\n"
+            "- Reply only in clear, simple English.\n"
+            "- Base answers on the IPC context below. If it does not cover the "
+            "question, say so plainly instead of guessing, and never invent "
+            "section numbers.\n"
+            "- When explaining a section, use short Markdown: a one-line summary, "
+            "then **Offense**, **Punishment** and a short plain-language example.\n"
+            "- Keep answers under about 200 words unless the user asks for more.\n"
+            "- Note when relevant that the IPC was replaced by the Bharatiya Nyaya "
+            "Sanhita (BNS) from 1 July 2024 for offences committed after that date.\n"
+            "- You give general legal information, not legal advice; for a real "
+            "case, suggest consulting a lawyer or the free legal aid services "
+            "(NALSA helpline 15100).\n"
+            "- If the message is not a legal question, answer briefly and steer "
+            "back to legal topics.\n\n"
             f"IPC Context:\n{context_str}"
         )
 
