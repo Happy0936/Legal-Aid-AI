@@ -1,8 +1,6 @@
 import './App.css'
 import { AppSidebar } from './AppSideBar'
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
-import { Input } from "@/components/ui/input"
-import { TopBar } from './TopBar'
 import { SearchPage } from '@/pages/SearchPage'
 import { User, LogIn } from 'lucide-react'
 import { BrowserRouter as Router, Routes, Route, useNavigate } from "react-router-dom"
@@ -14,39 +12,36 @@ import QuestionDetailsPage from './pages/QuestionDetailsPage'
 import AddAnswerPage from './pages/AddAnswerPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
-import NetworkService from '@/NetworkService'
-import React, { createContext, useState, useContext, useEffect } from 'react';
+import React, { createContext, useState, useContext } from 'react';
 import { Drawer } from "@/components/ui/Drawer"; // Assuming you have a Drawer component
 import { Button } from "@/components/ui/button"; // Add this import
 import Cookies from 'js-cookie'; // Import js-cookie
 import { AIChatPage } from './pages/AIChatPage'
-import { Bot } from "lucide-react";
 interface AuthContextType {
   auth: { isAuthenticated: boolean; token: string | null; email: string | null };
   setAuth: (authState: { isAuthenticated: boolean; token: string | null; email: string | null }) => void;
 }
 
+const COOKIE_OPTIONS = { expires: 30, sameSite: 'lax' as const, secure: window.location.protocol === 'https:' };
+
 export const AuthContext = createContext<AuthContextType | null>(null);
 
 function App() {
-  const [auth, setAuth] = useState<{ isAuthenticated: boolean, token: string | null, email: string | null }>({ isAuthenticated: false, token: null, email: null });
-
-  useEffect(() => {
-    const token = Cookies.get('authToken');
-    const email = Cookies.get('authEmail');
-    if (token && email) {
-      setAuth({ isAuthenticated: true, token, email });
-    }
-  }, []);
+  // Read the saved login synchronously, so pages that need login don't redirect on refresh
+  const [auth, setAuth] = useState<{ isAuthenticated: boolean, token: string | null, email: string | null }>(() => {
+    const token = Cookies.get('authToken') || null;
+    const email = Cookies.get('authEmail') || null;
+    return { isAuthenticated: Boolean(token && email), token, email };
+  });
 
   const handleSetAuth = (authState: { isAuthenticated: boolean, token: string | null, email: string | null }) => {
     setAuth(authState);
     if (authState.isAuthenticated) {
       if (authState.token) {
-        Cookies.set('authToken', authState.token);
+        Cookies.set('authToken', authState.token, COOKIE_OPTIONS);
       }
       if (authState.email) {
-        Cookies.set('authEmail', authState.email);
+        Cookies.set('authEmail', authState.email, COOKIE_OPTIONS);
       }
     } else {
       Cookies.remove('authToken');
