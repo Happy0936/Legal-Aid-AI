@@ -109,7 +109,9 @@ def ai_chat_assistant(request):
     """
     Handles conversational history payload from the frontend.
     """
-    chat_history = request.data.get('chat_history', [])
+    chat_history = request.data.get('chat_history') or request.data.get('messages') or []
+    if not isinstance(chat_history, list):
+        return Response({'error': 'chat_history must be a list'}, status=status.HTTP_400_BAD_REQUEST)
     
     if not chat_history:
         # Fallback in case frontend sends 'message' instead of 'chat_history'
